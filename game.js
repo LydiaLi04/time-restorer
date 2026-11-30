@@ -34,6 +34,7 @@ const trackedHands = new Map();
 const visibleHands = new Map();
 let trackingActive = false;
 let levelIndex = -1;
+let audioSiteIndex = -1;
 let parts = [];
 let currentHold = null;
 let suggestedPart = null;
@@ -498,13 +499,7 @@ function finish(keyboard) {
   byId("snapshot-next-site").title = byId("next-site").textContent;
   completion.hidden = false;
   if (keyboard) byId("completion-title").focus({preventScroll: true});
-  const completedIndex = levelIndex;
-  setTimeout(() => {
-    if (complete && levelIndex === completedIndex) {
-      tone(392, .035, .9);
-      tone(587, .018, 1.1, "triangle");
-    }
-  }, 240);
+  // Celebration is played once by audio.js on restoring -> restored.
 }
 
 function pathOf(part) {
@@ -641,7 +636,17 @@ function autoInstall(hand, time) {
 function animate(time) {
   const dt = Math.min(.035, (time - lastTime) / 1000 || .016);
   lastTime = time;
-  siteAudio.setScene(levelIndex < 0 || atlas.open || loading ? "quiet" : complete ? "restored" : "restoring");
+  const audioQuiet = levelIndex < 0 || atlas.open || loading;
+  siteAudio.setScene(audioQuiet ? "quiet" : complete ? "restored" : "restoring");
+  const nextAudioSite = audioQuiet ? -1 : levelIndex;
+  if (nextAudioSite !== audioSiteIndex) {
+    audioSiteIndex = nextAudioSite;
+    if (audioSiteIndex >= 0) {
+      siteAudio.setSite(LEVELS[audioSiteIndex].name);
+    } else {
+      siteAudio.clearSite();
+    }
+  }
   if (!currentHold || !canPlay()) siteAudio.move(0);
   frame.classList.toggle("playing", canPlay());
   if (levelIndex >= 0) {
